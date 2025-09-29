@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Prompt Optimizer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='logoGradient' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%2322d3ee;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%23d946ef;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2Z' stroke='url(%23logoGradient)' stroke-width='1.5'/%3E%3Cpath d='M15.5 12C15.5 13.933 13.933 15.5 12 15.5C10.067 15.5 8.5 13.933 8.5 12C8.5 10.067 10.067 8.5 12 8.5C13.933 8.5 15.5 10.067 15.5 12Z' stroke='url(%23logoGradient)' stroke-width='1.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Syntax Highlighting (highlight.js) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <!-- Markdown Parsing (marked.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            overflow: hidden;
+        }
+
+        /* New Aurora Background */
+        .aurora-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .aurora {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+        }
+        .aurora-1 {
+            width: 40vw;
+            height: 40vw;
+            background: rgba(0, 150, 255, 0.3);
+            top: -10vh;
+            left: -10vw;
+            animation: move-aurora-1 25s infinite alternate ease-in-out;
+        }
+        .aurora-2 {
+            width: 50vw;
+            height: 50vw;
+            background: rgba(255, 0, 255, 0.2);
+            bottom: -20vh;
+            right: -15vw;
+            animation: move-aurora-2 30s infinite alternate-reverse ease-in-out;
+        }
+         .aurora-3 {
+            width: 30vw;
+            height: 30vw;
+            background: rgba(0, 255, 200, 0.2);
+            bottom: 20vh;
+            left: 10vw;
+            animation: move-aurora-3 20s infinite alternate ease-in-out;
+        }
+
+        @keyframes move-aurora-1 {
+            from { transform: translate(0, 0) rotate(0deg); }
+            to { transform: translate(10vw, 20vh) rotate(30deg); }
+        }
+        @keyframes move-aurora-2 {
+            from { transform: translate(0, 0) rotate(0deg); }
+            to { transform: translate(-15vw, -10vh) rotate(-25deg); }
+        }
+        @keyframes move-aurora-3 {
+            from { transform: translate(0, 0) rotate(0deg); }
+            to { transform: translate(5vw, -15vh) rotate(20deg); }
+        }
+
+        /* Upgraded Glass Card */
+        .glass-card {
+            background: rgba(13, 17, 23, 0.5);
+            backdrop-filter: blur(16px);
+            border: 1px solid transparent;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 1.5rem; /* Match parent */
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover::before {
+             background: linear-gradient(135deg, #22d3ee, #d946ef);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+        /* General UI Polish */
+        .result-header {
+            border-bottom: 2px solid;
+            border-image-source: linear-gradient(to right, #22d3ee, #d946ef);
+            border-image-slice: 1;
+            padding-bottom: 0.5rem;
+        }
+        #optimize-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.3s ease;
+        }
+        #optimize-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(34, 211, 238, 0.4), 0 8px 10px -6px rgba(217, 70, 239, 0.4);
+        }
+        #optimize-btn:active:not(:disabled) {
+             transform: translateY(0px);
+        }
+
+        /* Language Selector */
+        #language-selector {
+            -webkit-appearance: none; -moz-appearance: none; appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.5rem center;
+            background-size: 1.2em;
+            padding-right: 2rem;
+        }
+
+        /* Loading Overlay */
+        #loading-overlay {
+            z-index: 50;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+         .loader-gradient {
+            border-color: rgba(255, 255, 255, 0.2);
+            border-top-color: #fff;
+            background-image: linear-gradient(to right, #22d3ee, #d946ef);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: destination-out;
+            mask-composite: exclude;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div class="aurora-background">
+        <div class="aurora aurora-1"></div>
+        <div class="aurora aurora-2"></div>
+        <div class="aurora aurora-3"></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="hidden fixed inset-0 flex flex-col justify-center items-center">
+        <div class="loader loader-gradient"></div>
+        <p id="loading-text" class="text-white text-lg mt-4 font-semibold">Optimizing...</p>
+    </div>
+
+    <div class="flex flex-col md:flex-row w-full h-screen">
+        <!-- History Sidebar -->
+        <aside class="w-full md:w-1/4 bg-black/30 border-r border-gray-800/50 p-6 space-y-4 flex flex-col h-full">
+            <h2 class="text-2xl font-bold text-gray-300 text-center md:text-left" data-translate-key="history_title"><i class="fas fa-history mr-3 text-gray-500"></i>History</h2>
+            <div id="history-list" class="flex-grow overflow-y-auto pr-2 space-y-3"></div>
+            <button id="clear-history-btn" class="w-full bg-red-800/50 hover:bg-red-800/80 text-white font-bold py-2 rounded-lg transition-colors">
+                <i class="fas fa-trash mr-2"></i><span data-translate-key="clear_history_btn">Clear History</span>
+            </button>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="w-full md:w-3/4 p-4 md:p-8 space-y-6 overflow-y-auto h-full">
+            <div class="w-full max-w-5xl mx-auto">
+                <!-- Header -->
+                <div class="text-center mb-10 relative">
+                    <div class="mb-4">
+                        <svg class="w-16 h-16 mx-auto" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#22d3ee;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#d946ef;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2Z" stroke="url(#logoGradient)" stroke-width="1.5"/>
+                            <path d="M15.5 12C15.5 13.933 13.933 15.5 12 15.5C10.067 15.5 8.5 13.933 8.5 12C8.5 10.067 10.067 8.5 12 8.5C13.933 8.5 15.5 10.067 15.5 12Z" stroke="url(#logoGradient)" stroke-width="1.5"/>
+                            <path d="M12 5V2.5" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12 21.5V19" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M19 12L21.5 12" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M2.5 12L5 12" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M16.9497 7.05021L18.7175 5.28243" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M5.28248 18.7175L7.05026 16.9497" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M16.9497 16.9497L18.7175 18.7175" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M5.28248 5.28243L7.05026 7.05021" stroke="url(#logoGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-4xl md:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-fuchsia-400 pb-2" data-translate-key="main_title">
+                        AI Prompt Optimizer
+                    </h1>
+                    <p class="text-gray-400 mt-2 text-lg" data-translate-key="subtitle">Craft the perfect prompt for superior AI responses.</p>
+                     <div class="absolute top-0 right-0">
+                        <select id="language-selector" class="bg-gray-900/50 border border-gray-700 rounded-lg text-white text-sm p-2 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                             <option value="en">English</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="ar">العربية</option>
+                            <option value="bn">বাংলা</option>
+                            <option value="gu">ગુજરાતી</option>
+                            <option value="kn">ಕನ್ನಡ</option>
+                            <option value="ml">മലയാളം</option>
+                            <option value="mr">मराठी</option>
+                            <option value="pt">Português</option>
+                            <option value="ru">Русский</option>
+                            <option value="sw">Kiswahili</option>
+                            <option value="ta">தமிழ்</option>
+                            <option value="te">తెలుగు</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- API Key Input -->
+                <div class="glass-card p-4 rounded-2xl mb-6">
+                    <div class="flex items-center space-x-3">
+                        <label for="api-key" class="text-base font-semibold text-gray-300 flex items-center whitespace-nowrap">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-cyan-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 8a6 6 0 01-7.743 5.743L10 14l-1 1-1 1H6v-2l1-1 1-1-1.257-1.257A6 6 0 1118 8zm-6-4a4 4 0 100 8 4 4 0 000-8z" clip-rule="evenodd" /></svg>
+                            <span data-translate-key="api_key_label">API Key</span>
+                        </label>
+                        <input type="password" id="api-key" class="w-full p-2 bg-gray-900/70 border border-gray-700/50 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:outline-none transition-shadow" data-translate-key="api_key_placeholder" placeholder="Enter your Google AI Key and click Test">
+                        <button id="test-key-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 px-3 rounded-lg transition-colors whitespace-nowrap text-sm" data-translate-key="test_key_btn">Test Key</button>
+                        <span id="key-status" class="text-sm font-semibold w-20 text-center"></span>
+                    </div>
+                </div>
+
+                <!-- Input Section -->
+                 <div class="glass-card p-6 rounded-2xl space-y-4">
+                    <label for="user-prompt" class="text-lg font-semibold text-gray-300" data-translate-key="initial_prompt_label">Your Initial Prompt</label>
+                    <textarea id="user-prompt" rows="8" class="w-full p-3 bg-gray-900/70 border border-gray-700/50 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:outline-none"></textarea>
+                </div>
+                
+                <!-- Examples -->
+                 <div class="my-6">
+                    <p class="text-gray-400 mb-3 text-center" data-translate-key="example_prompt">Or try an example:</p>
+                    <div id="examples-container" class="flex flex-wrap gap-3 justify-center"></div>
+                </div>
+
+                <div class="text-center">
+                    <button id="optimize-btn" class="bg-gradient-to-r from-cyan-500 to-fuchsia-600 text-white font-bold py-3 px-10 rounded-lg text-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                       <i class="fas fa-magic mr-2"></i><span data-translate-key="optimize_btn">Optimize & Generate</span>
+                    </button>
+                     <button id="clear-btn" class="bg-gray-700/50 hover:bg-gray-700/80 text-white font-bold py-3 px-8 rounded-lg ml-4 transition-colors">
+                        <i class="fas fa-times mr-2"></i><span data-translate-key="clear_btn">Clear</span>
+                    </button>
+                </div>
+                
+                <!-- Results Section -->
+                <div id="results-container" class="mt-8"></div>
+                <div id="error-message" class="hidden mt-6 text-center bg-red-900/50 border border-red-700 text-red-300 px-4 py-3 rounded-lg" role="alert"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const optimizeBtn = document.getElementById('optimize-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const userPromptEl = document.getElementById('user-prompt');
+            const apiKeyEl = document.getElementById('api-key');
+            const testKeyBtn = document.getElementById('test-key-btn');
+            const keyStatusEl = document.getElementById('key-status');
+            const resultsContainer = document.getElementById('results-container');
+            const errorMessageEl = document.getElementById('error-message');
+            const historyList = document.getElementById('history-list');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            const examplesContainer = document.getElementById('examples-container');
+            const languageSelector = document.getElementById('language-selector');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+
+            const MODEL = 'gemini-2.5-flash-preview-05-20';
+            let generationHistory = []; 
+
+            const translations = {
+                en: { name: "English", history_title: "History", clear_history_btn: "Clear History", main_title: "AI Prompt Optimizer", subtitle: "Craft the perfect prompt for superior AI responses.", api_key_label: "API Key", api_key_placeholder: "Enter your Google AI Key and click Test (Get your API key from Google Studio)", test_key_btn: "Test Key", initial_prompt_label: "Your Initial Prompt", example_prompt: "Or try an example:", optimize_btn: "Optimize & Generate", clear_btn: "Clear", history_empty: "Your generation history will appear here.", optimized_prompt_header: "Optimized Prompt", ai_response_header: "AI Response", copy_btn: "Copy", loading_optimizing: "Optimizing...", loading_generating: "Generating...", translate_btn: "Show in English" },
+                es: { name: "Spanish", history_title: "Historial", clear_history_btn: "Limpiar Historial", main_title: "Optimizador de Prompts AI", subtitle: "Crea el prompt perfecto para respuestas de IA superiores.", api_key_label: "Clave de API", api_key_placeholder: "Ingresa tu Clave de Google AI y haz clic en Probar", test_key_btn: "Probar Clave", initial_prompt_label: "Tu Prompt Inicial", example_prompt: "O prueba un ejemplo:", optimize_btn: "Optimizar y Generar", clear_btn: "Limpiar", history_empty: "Tu historial de generación aparecerá aquí.", optimized_prompt_header: "Prompt Optimizado", ai_response_header: "Respuesta de IA", copy_btn: "Copiar", loading_optimizing: "Optimizando...", loading_generating: "Generando...", translate_btn: "Mostrar en Inglés" },
+                fr: { name: "French", history_title: "Historique", clear_history_btn: "Effacer l'historique", main_title: "Optimiseur de Prompt IA", subtitle: "Créez le prompt parfait pour des réponses IA supérieures.", api_key_label: "Clé API", api_key_placeholder: "Entrez votre clé Google AI et cliquez sur Tester", test_key_btn: "Tester la Clé", initial_prompt_label: "Votre Prompt Initial", example_prompt: "Ou essayez un exemple :", optimize_btn: "Optimiser et Générer", clear_btn: "Effacer", history_empty: "Votre historique de génération apparaîtra ici.", optimized_prompt_header: "Prompt Optimisé", ai_response_header: "Réponse de l'IA", copy_btn: "Copier", loading_optimizing: "Optimisation...", loading_generating: "Génération...", translate_btn: "Afficher en Anglais" },
+                hi: { name: "Hindi", history_title: "इतिहास", clear_history_btn: "इतिहास साफ़ करें", main_title: "एआई प्रॉम्प्ट ऑप्टिमाइज़र", subtitle: "बेहतर एआई प्रतिक्रियाओं के लिए सही प्रॉम्प्ट तैयार करें।", api_key_label: "एपीआई कुंजी", api_key_placeholder: "अपनी गूगल एआई कुंजी दर्ज करें और टेस्ट पर क्लिक करें", test_key_btn: "कुंजी टेस्ट करें", initial_prompt_label: "आपका प्रारंभिक प्रॉम्प्ट", example_prompt: "या एक उदाहरण आज़माएँ:", optimize_btn: "ऑप्टिमाइज़ करें और उत्पन्न करें", clear_btn: "साफ़ करें", history_empty: "आपकी पीढ़ी का इतिहास यहाँ दिखाई देगा।", optimized_prompt_header: "अनुकूलित प्रॉम्प्ट", ai_response_header: "एआई प्रतिक्रिया", copy_btn: "कॉपी", loading_optimizing: "अनुकूलित किया जा रहा है...", loading_generating: "उत्पन्न हो रहा है...", translate_btn: "अंग्रेजी में दिखाएं" },
+                ar: { name: "Arabic", history_title: "السجل", clear_history_btn: "مسح السجل", main_title: "محسن الأوامر للذكاء الاصطناعي", subtitle: "صياغة الأمر المثالي لاستجابات ذكاء اصطناعي متفوقة.", api_key_label: "مفتاح API", api_key_placeholder: "أدخل مفتاح Google AI الخاص بك وانقر على اختبار", test_key_btn: "اختبار المفتاح", initial_prompt_label: "الأمر المبدئي الخاص بك", example_prompt: "أو جرب مثالًا:", optimize_btn: "تحسين وإنشاء", clear_btn: "مسح", history_empty: "سيظهر سجل الإنشاء الخاص بك هنا.", optimized_prompt_header: "الأمر المحسن", ai_response_header: "استجابة الذكاء الاصطناعي", copy_btn: "نسخ", loading_optimizing: "جارٍ التحسين...", loading_generating: "جارٍ الإنشاء...", translate_btn: "إظهار باللغة الإنجليزية" },
+                bn: { name: "Bengali", history_title: "ইতিহাস", clear_history_btn: "ইতিহাস মুছুন", main_title: "এআই প্রম্পট অপ্টিমাইজার", subtitle: "শ্রেষ্ঠ এআই প্রতিক্রিয়ার জন্য নিখুঁত প্রম্পট তৈরি করুন।", api_key_label: "API কী", api_key_placeholder: "আপনার Google AI কী লিখুন এবং পরীক্ষা ক্লিক করুন", test_key_btn: "কী পরীক্ষা করুন", initial_prompt_label: "আপনার প্রাথমিক প্রম্পট", example_prompt: "অথবা একটি উদাহরণ চেষ্টা করুন:", optimize_btn: "অপ্টিমাইজ ও তৈরি করুন", clear_btn: "মুছুন", history_empty: "আপনার প্রজন্মের ইতিহাস এখানে প্রদর্শিত হবে।", optimized_prompt_header: "অপ্টিমাইজড প্রম্পট", ai_response_header: "এআই প্রতিক্রিয়া", copy_btn: "কপি", loading_optimizing: "অপ্টিমাইজ করা হচ্ছে...", loading_generating: "তৈরি করা হচ্ছে...", translate_btn: "ইংরেজিতে দেখান" },
+                gu: { name: "Gujarati", history_title: "ઇતિહાસ", clear_history_btn: "ઇતિહાસ સાફ કરો", main_title: "AI પ્રોમ્પ્ટ ઑપ્ટિમાઇઝર", subtitle: "શ્રેષ્ઠ AI પ્રતિસાદો માટે સંપૂર્ણ પ્રોમ્પ્ટ બનાવો.", api_key_label: "API કી", api_key_placeholder: "તમારી Google AI કી દાખલ કરો અને પરીક્ષણ પર ક્લિક કરો", test_key_btn: "કીનું પરીક્ષણ કરો", initial_prompt_label: "તમારો પ્રારંભિક પ્રોમ્પ્ટ", example_prompt: "અથવા ઉદાહરણ અજમાવો:", optimize_btn: "ઑપ્ટિમાઇઝ કરો અને બનાવો", clear_btn: "સાફ કરો", history_empty: "તમારો જનરેશન ઇતિહાસ અહીં દેખાશે.", optimized_prompt_header: "ઑપ્ટિમાઇઝ કરેલ પ્રોમ્પ્ટ", ai_response_header: "AI પ્રતિસાદ", copy_btn: "કૉપિ કરો", loading_optimizing: "ઑપ્ટિમાઇઝ કરી રહ્યું છે...", loading_generating: "બનાવી રહ્યું છે...", translate_btn: "અંગ્રેજીમાં બતાવો" },
+                kn: { name: "Kannada", history_title: "ಇತಿಹಾಸ", clear_history_btn: "ಇತಿಹಾಸವನ್ನು ತೆರವುಗೊಳಿಸಿ", main_title: "AI ಪ್ರಾಾಂಪ್ಟ್ ಆಪ್ಟಿಮೈಜರ್", subtitle: "ಉತ್ತಮ AI ಪ್ರತಿಕ್ರಿಯೆಗಳಿಗಾಗಿ ಪರಿಪೂರ್ಣ ಪ್ರಾಾಂಪ್ಟ್ ರಚಿಸಿ.", api_key_label: "API ಕೀ", api_key_placeholder: "ನಿಮ್ಮ Google AI ಕೀಯನ್ನು ನಮೂದಿಸಿ ಮತ್ತು ಪರೀಕ್ಷೆ ಕ್ಲಿಕ್ ಮಾಡಿ", test_key_btn: "ಕೀ ಪರೀಕ್ಷಿಸಿ", initial_prompt_label: "ನಿಮ್ಮ ಆರಂಭಿಕ ಪ್ರಾಾಂಪ್ಟ್", example_prompt: "ಅಥವಾ ಉದಾಹರಣೆ ಪ್ರಯತ್ನಿಸಿ:", optimize_btn: "ಆಪ್ಟಿಮೈಜ್ ಮಾಡಿ ಮತ್ತು ರಚಿಸಿ", clear_btn: "ತೆರವುಗೊಳಿಸಿ", history_empty: "ನಿಮ್ಮ ಪೀಳಿಗೆಯ ಇತಿಹಾಸ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.", optimized_prompt_header: "ಆಪ್ಟಿಮೈಜ್ ಮಾಡಿದ ಪ್ರಾಾಂಪ್ಟ್", ai_response_header: "AI ಪ್ರತಿಕ್ರಿಯೆ", copy_btn: "ನಕಲಿಸಿ", loading_optimizing: "ಆಪ್ಟಿಮೈಜ್ ಮಾಡಲಾಗುತ್ತಿದೆ...", loading_generating: "ರಚಿಸಲಾಗುತ್ತಿದೆ...", translate_btn: "ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ತೋರಿಸಿ" },
+                ml: { name: "Malayalam", history_title: "ചരിത്രം", clear_history_btn: "ചരിത്രം മായ്‌ക്കുക", main_title: "AI പ്രോംപ്റ്റ് ഒപ്റ്റിമൈസർ", subtitle: "മികച്ച AI പ്രതികരണങ്ങൾക്കായി മികച്ച പ്രോംപ്റ്റ് തയ്യാറാക്കുക.", api_key_label: "API കീ", api_key_placeholder: "നിങ്ങളുടെ Google AI കീ നൽകി ടെസ്റ്റ് ക്ലിക്ക് ചെയ്യുക", test_key_btn: "കീ ടെസ്റ്റ് ചെയ്യുക", initial_prompt_label: "നിങ്ങളുടെ പ്രാരംഭ പ്രോംപ്റ്റ്", example_prompt: "അല്ലെങ്കിൽ ഒരു ഉദാഹരണം പരീക്ഷിക്കുക:", optimize_btn: "ഒപ്റ്റിമൈസ് ചെയ്ത് സൃഷ്ടിക്കുക", clear_btn: "മായ്ക്കുക", history_empty: "നിങ്ങളുടെ ജനറേഷൻ ചരിത്രം ഇവിടെ ദൃശ്യമാകും.", optimized_prompt_header: "ഒപ്റ്റിമൈസ് ചെയ്ത പ്രോംപ്റ്റ്", ai_response_header: "AI പ്രതികരണം", copy_btn: "പകർത്തുക", loading_optimizing: "ഒപ്റ്റിമൈസ് ചെയ്യുന്നു...", loading_generating: "സൃഷ്ടിക്കുന്നു...", translate_btn: "ഇംഗ്ലീഷിൽ കാണിക്കുക" },
+                mr: { name: "Marathi", history_title: "इतिहास", clear_history_btn: "इतिहास साफ करा", main_title: "एआय प्रॉम्प्ट ऑप्टिमायझर", subtitle: "उत्तम एआय प्रतिसादांसाठी परिपूर्ण प्रॉम्प्ट तयार करा.", api_key_label: "API की", api_key_placeholder: "तुमची Google AI की प्रविष्ट करा आणि चाचणीवर ક્લિક करा", test_key_btn: "की तपासा", initial_prompt_label: "तुमचा प्रारंभिक प्रॉम्प्ट", example_prompt: "किंवा एक उदाहरण वापरून पहा:", optimize_btn: "ऑप्टिमाइझ करा आणि तयार करा", clear_btn: "साफ करा", history_empty: "तुमचा निर्मिती इतिहास येथे दिसेल.", optimized_prompt_header: "ऑप्टिमाइझ केलेला प्रॉम्प्ट", ai_response_header: "एआय प्रतिसाद", copy_btn: "कॉपी करा", loading_optimizing: "ऑप्टिमाइझ करत आहे...", loading_generating: "तयार करत आहे...", translate_btn: "इंग्रजीमध्ये दर्शवा" },
+                pt: { name: "Portuguese", history_title: "Histórico", clear_history_btn: "Limpar Histórico", main_title: "Otimizador de Prompt de IA", subtitle: "Crie o prompt perfeito para respostas de IA superiores.", api_key_label: "Chave de API", api_key_placeholder: "Digite sua chave do Google AI e clique em Testar", test_key_btn: "Testar Chave", initial_prompt_label: "Seu Prompt Inicial", example_prompt: "Ou tente um exemplo:", optimize_btn: "Otimizar e Gerar", clear_btn: "Limpar", history_empty: "Seu histórico de geração aparecerá aqui.", optimized_prompt_header: "Prompt Otimizado", ai_response_header: "Resposta da IA", copy_btn: "Copiar", loading_optimizing: "Otimizando...", loading_generating: "Gerando...", translate_btn: "Mostrar em Inglês" },
+                ru: { name: "Russian", history_title: "История", clear_history_btn: "Очистить историю", main_title: "Оптимизатор запросов ИИ", subtitle: "Создайте идеальный запрос для превосходных ответов ИИ.", api_key_label: "Ключ API", api_key_placeholder: "Введите свой ключ Google AI и нажмите «Проверить»", test_key_btn: "Проверить ключ", initial_prompt_label: "Ваш начальный запрос", example_prompt: "Или попробуйте пример:", optimize_btn: "Оптимизировать и сгенерировать", clear_btn: "Очистить", history_empty: "Ваша история генераций появится здесь.", optimized_prompt_header: "Оптимизированный запрос", ai_response_header: "Ответ ИИ", copy_btn: "Копировать", loading_optimizing: "Оптимизация...", loading_generating: "Генерация...", translate_btn: "Показать на английском" },
+                sw: { name: "Swahili", history_title: "Historia", clear_history_btn: "Futa Historia", main_title: " Kiboresha Maagizo ya AI", subtitle: "Tengeneza agizo kamili kwa majibu bora ya AI.", api_key_label: "Ufunguo wa API", api_key_placeholder: "Ingiza Ufunguo wako wa Google AI na ubofye Jaribu", test_key_btn: "Jaribu Ufunguo", initial_prompt_label: "Agizo Lako la Awali", example_prompt: "Au jaribu mfano:", optimize_btn: "Boresha na Uzalishe", clear_btn: "Futa", history_empty: "Historia yako ya uzalishaji itaonekana hapa.", optimized_prompt_header: "Agizo Lililoboreshwa", ai_response_header: "Jibu la AI", copy_btn: "Nakili", loading_optimizing: "Inaboresha...", loading_generating: "Inazalisha...", translate_btn: "Onyesha kwa Kiingereza" },
+                ta: { name: "Tamil", history_title: "வரலாறு", clear_history_btn: "வரலாற்றை அழிக்கவும்", main_title: "AI ப்ராம்ப்ட் ஆப்டிமைசர்", subtitle: "சிறந்த AI பதில்களுக்காக சரியான ப்ராம்ப்ட்டை உருவாக்கவும்.", api_key_label: "API കീ", api_key_placeholder: "உங்கள் Google AI കീயை உள்ளிட்டு சோதிக்கவும் என்பதைக் கிளிக் செய்யவும்", test_key_btn: "கீயை சோதிக்கவும்", initial_prompt_label: "உங்கள் ஆரம்ப ப்ராம்ப்ட்", example_prompt: "அல்லது ஒரு உதாரணத்தை முயற்சிக்கவும்:", optimize_btn: "மேம்படுத்தி உருவாக்கவும்", clear_btn: "அழிக்கவும்", history_empty: "உங்கள் உருவாக்கும் வரலாறு இங்கே தோன்றும்.", optimized_prompt_header: "மேம்படுத்தப்பட்ட ப்ராம்ப்ட்", ai_response_header: "AI பதில்", copy_btn: "நகலெடு", loading_optimizing: "மேம்படுத்துகிறது...", loading_generating: "உருவாக்குகிறது...", translate_btn: "ஆங்கிலத்தில் காட்டு" },
+                te: { name: "Telugu", history_title: "చరిత్ర", clear_history_btn: "చరిత్రను క్లియర్ చేయండి", main_title: "AI ప్రాంప్ట్ ఆప్టిమైజర్", subtitle: "ఉత్తమ AI ప్రతిస్పందనల కోసం ఖచ్చితమైన ప్రాంప్ట్‌ను రూపొందించండి.", api_key_label: "API కీ", api_key_placeholder: "మీ Google AI కీని నమోదు చేసి, పరీక్షపై క్లిక్ చేయండి", test_key_btn: "కీని పరీక్షించండి", initial_prompt_label: "మీ ప్రారంభ ప్రాంప్ట్", example_prompt: "లేదా ఒక ఉదాహరణ ప్రయత్నించండి:", optimize_btn: "ఆప్టిమైజ్ చేసి, రూపొందించండి", clear_btn: "క్లియర్ చేయండి", history_empty: "మీ జనరేషన్ చరిత్ర ఇక్కడ కనిపిస్తుంది.", optimized_prompt_header: "ఆప్టిమైజ్ చేయబడిన ప్రాంప్ట్", ai_response_header: "AI ప్రతిస్పందన", copy_btn: "కాపీ చేయండి", loading_optimizing: "ఆప్టిమైజ్ చేస్తోంది...", loading_generating: "రూపొందిస్తోంది...", translate_btn: "ఆంగ్లంలో చూపండి" }
+            };
+            
+            const examples = {
+                en: [
+                    { name: 'Explain Black Holes', prompt: 'Tell me about black holes in a way a high school student can understand. Include an analogy.' },
+                    { name: 'Code a Python Snake Game', prompt: 'Provide the complete, runnable Python code for a simple snake game using the Pygame library. Add comments to explain the main parts.' },
+                    { name: 'Marketing Slogan', prompt: 'Generate 5 creative and catchy slogans for a new coffee shop called "The Daily Grind" located in a busy city center.' }
+                ],
+                es: [
+                    { name: 'Explicar Agujeros Negros', prompt: 'Háblame de los agujeros negros de una manera que un estudiante de secundaria pueda entender. Incluye una analogía.' },
+                    { name: 'Código Juego de Serpiente', prompt: 'Proporciona el código Python completo y ejecutable para un juego de serpiente simple usando la biblioteca Pygame. Agrega comentarios para explicar las partes principales.' },
+                    { name: 'Eslogan de Marketing', prompt: 'Genera 5 eslóganes creativos y pegadizos para una nueva cafetería llamada "The Daily Grind" ubicada en el centro de una ciudad concurrida.' }
+                ]
+            };
+            // Use English examples as a fallback for all other languages
+            Object.keys(translations).forEach(lang => {
+                if (!examples[lang]) examples[lang] = examples.en;
+            });
+
+
+            function setLanguage(lang) {
+                const translation = translations[lang] || translations.en;
+                document.querySelectorAll('[data-translate-key]').forEach(el => {
+                    const key = el.dataset.translateKey;
+                    if (translation[key]) {
+                        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                           if(el.placeholder) el.placeholder = translation[key];
+                        } else {
+                           const icon = el.querySelector('i, svg');
+                           el.innerHTML = (icon ? icon.outerHTML : '') + ' ' + translation[key];
+                        }
+                    }
+                });
+                renderExamples(lang);
+                const optHeader = document.querySelector('.optimized-prompt-header');
+                if (optHeader) optHeader.innerText = translation.optimized_prompt_header;
+                const resHeader = document.querySelector('.ai-response-header');
+                if (resHeader) resHeader.innerText = translation.ai_response_header;
+
+                localStorage.setItem('preferredLanguage', lang);
+                languageSelector.value = lang;
+            }
+            
+            function init() {
+                const savedLang = localStorage.getItem('preferredLanguage') || 'en';
+                setLanguage(savedLang);
+                loadHistory();
+                renderHistory();
+            }
+
+            async function callGemini(payload, apiKey) {
+                const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
+                let retries = 3;
+                let delay = 1000;
+                for (let i = 0; i < retries; i++) {
+                    try {
+                        const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        if (!response.ok) { const errorData = await response.json(); throw new Error(`API Error: ${response.status} ${response.statusText} - ${errorData.error.message}`); }
+                        const result = await response.json();
+                        const candidate = result.candidates?.[0];
+                        if (candidate && candidate.content?.parts?.[0]?.text) { return candidate.content.parts[0].text; }
+                        else { throw new Error("Invalid response structure from API."); }
+                    } catch (error) {
+                        console.error(`Attempt ${i + 1} failed:`, error.message);
+                        if (i < retries - 1) { await new Promise(res => setTimeout(res, delay)); delay *= 2; }
+                        else { throw error; }
+                    }
+                }
+            }
+
+            function renderExamples(lang = 'en') {
+                 examplesContainer.innerHTML = '';
+                 const langExamples = examples[lang] || examples.en;
+                 langExamples.forEach(ex => {
+                     const btn = document.createElement('button');
+                     btn.textContent = ex.name;
+                     btn.className = 'bg-gray-800/50 hover:bg-gray-700/70 border border-gray-700 text-sm text-gray-300 font-semibold py-1.5 px-4 rounded-full transition-all duration-200 transform hover:scale-105';
+                     btn.onclick = () => { userPromptEl.value = ex.prompt; };
+                     examplesContainer.appendChild(btn);
+                 });
+            }
+
+            function renderHistory() {
+                historyList.innerHTML = '';
+                 if (generationHistory.length === 0) {
+                    historyList.innerHTML = `<p class="text-gray-500 text-center text-sm">${translations[languageSelector.value].history_empty}</p>`;
+                    return;
+                }
+                generationHistory.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item bg-gray-800/50 p-3 rounded-lg cursor-pointer border-l-2 border-transparent hover:border-cyan-400 transition-all duration-300';
+                    div.innerHTML = `<p class="font-semibold text-gray-300 truncate">${item.originalPrompt}</p><p class="text-xs text-gray-500">${new Date(item.timestamp).toLocaleString()}</p>`;
+                    div.onclick = () => loadFromHistory(index);
+                    historyList.appendChild(div);
+                });
+            }
+
+            function renderResults(optimized, englishResponse, translatedResponse) {
+                const lang = languageSelector.value;
+                const copyText = translations[lang].copy_btn;
+                const translateText = translations[lang].translate_btn;
+                
+                resultsContainer.innerHTML = `
+                <div class="animate-fadeInUp grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div class="glass-card p-6 rounded-2xl">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-2xl font-semibold text-gray-200 result-header optimized-prompt-header">${translations[lang].optimized_prompt_header}</h2>
+                            <button class="copy-btn bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold py-1 px-3 rounded-lg text-sm transition-colors" data-copy-target="optimized">${copyText}</button>
+                        </div>
+                        <div class="text-gray-300 whitespace-pre-wrap p-4 bg-gray-900/70 rounded-md min-h-[400px] overflow-y-auto" id="optimized-prompt-output">${optimized}</div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-2xl font-semibold text-gray-200 result-header ai-response-header">${translations[lang].ai_response_header}</h2>
+                            <div class="flex items-center space-x-2">
+                                <button class="translate-btn bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold py-1 px-3 rounded-lg text-sm transition-colors">
+                                    <i class="fas fa-language mr-2"></i><span>${translateText}</span>
+                                </button>
+                                <button class="copy-btn bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold py-1 px-3 rounded-lg text-sm transition-colors" data-copy-target="response">${copyText}</button>
+                            </div>
+                        </div>
+                        <div class="text-gray-300 p-4 bg-gray-900/70 rounded-md min-h-[400px] overflow-y-auto max-h-[600px]" id="ai-response-output" data-lang-state="translated"></div>
+                    </div>
+                </div>`;
+
+                const aiResponseOutput = document.getElementById('ai-response-output');
+                aiResponseOutput.dataset.englishResponse = englishResponse;
+                aiResponseOutput.dataset.translatedResponse = translatedResponse;
+                aiResponseOutput.innerHTML = marked.parse(translatedResponse);
+                aiResponseOutput.querySelectorAll('pre code').forEach((block) => { hljs.highlightElement(block); });
+                
+                resultsContainer.querySelector('.translate-btn').addEventListener('click', handleTranslate);
+                resultsContainer.querySelectorAll('.copy-btn').forEach(btn => btn.addEventListener('click', handleCopy));
+            }
+
+            function handleTranslate() {
+                const responseOutput = document.getElementById('ai-response-output');
+                const translateBtn = document.querySelector('.translate-btn span');
+                const currentState = responseOutput.dataset.langState;
+                const selectedLang = languageSelector.value;
+                const currentLangName = translations[selectedLang]?.name || 'Original';
+
+                const englishVersion = responseOutput.dataset.englishResponse;
+                const translatedVersion = responseOutput.dataset.translatedResponse;
+
+                if (currentState === 'translated') {
+                    responseOutput.innerHTML = marked.parse(englishVersion);
+                    responseOutput.dataset.langState = 'english';
+                    translateBtn.textContent = `Show in ${currentLangName}`;
+                } else {
+                    responseOutput.innerHTML = marked.parse(translatedVersion);
+                    responseOutput.dataset.langState = 'translated';
+                    translateBtn.textContent = `Show in English`;
+                }
+                responseOutput.querySelectorAll('pre code').forEach((block) => { hljs.highlightElement(block); });
+            }
+            
+            function showError(message) {
+                errorMessageEl.textContent = message;
+                errorMessageEl.classList.remove('hidden');
+            }
+
+            languageSelector.addEventListener('change', (e) => setLanguage(e.target.value));
+
+            testKeyBtn.addEventListener('click', async () => {
+                 const apiKey = apiKeyEl.value.trim();
+                if (!apiKey) { keyStatusEl.textContent = 'Enter a key.'; keyStatusEl.className = 'text-yellow-400'; return; }
+                keyStatusEl.textContent = 'Testing...'; keyStatusEl.className = 'text-gray-400';
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+                    if (response.ok) { keyStatusEl.textContent = '✅ Valid'; keyStatusEl.className = 'text-green-400'; }
+                    else { const errorData = await response.json(); keyStatusEl.textContent = '❌ Invalid'; keyStatusEl.className = 'text-red-400'; console.error('API Key Test Failed:', errorData.error.message); showError(`Key test failed: ${errorData.error.message}`); }
+                } catch (error) { keyStatusEl.textContent = '❌ Error'; keyStatusEl.className = 'text-red-400'; console.error('Network or other error during key test:', error); showError('Network error during key test. Check console.'); }
+            });
+
+            optimizeBtn.addEventListener('click', async () => {
+                const userPrompt = userPromptEl.value.trim();
+                const apiKey = apiKeyEl.value.trim();
+                const lang = languageSelector.value;
+                const langName = translations[lang]?.name || 'English';
+
+                if (!apiKey || keyStatusEl.textContent !== '✅ Valid') { showError("Please enter and validate your Google AI API Key."); return; }
+                if (!userPrompt) { showError("Please enter your initial prompt."); return; }
+
+                errorMessageEl.classList.add('hidden');
+                resultsContainer.innerHTML = '';
+                loadingOverlay.classList.remove('hidden');
+                optimizeBtn.disabled = true;
+
+                try {
+                    loadingText.textContent = translations[lang].loading_optimizing;
+                    const optimizationSystemPrompt = `You are a world-class prompt engineer. Your task is to refine and optimize the user's prompt. The output should be ONLY the new, optimized prompt, without any explanation or preamble. User's Goal: "Make the prompt clearer, more specific, and structured for a better AI response."`;
+                    const optimizationPayload = { contents: [{ parts: [{ text: `Original Prompt: "${userPrompt}"` }] }], systemInstruction: { parts: [{ text: optimizationSystemPrompt }] } };
+                    const optimizedPrompt = await callGemini(optimizationPayload, apiKey);
+                    
+                    loadingText.textContent = translations[lang].loading_generating;
+                    
+                    const finalPromptForResponse = `Based on the following prompt:\n"${optimizedPrompt}"\n\nPlease perform the following two steps:\n1. Generate the complete, detailed response in English.\n2. After the English response is finished, add a unique separator on a new line: '---TRANSLATION---'.\n3. Directly after the separator, provide the exact same response, fully translated into the language: ${langName}.\n\nDo not add any other text or explanation before the English response or between the two versions.`;
+                    
+                    const responsePayload = { contents: [{ parts: [{ text: finalPromptForResponse }] }] };
+                    const combinedResponse = await callGemini(responsePayload, apiKey);
+
+                    let englishResponse, translatedResponse;
+                    const parts = combinedResponse.split('---TRANSLATION---');
+                    if (parts.length > 1) {
+                        englishResponse = parts[0].trim();
+                        translatedResponse = parts[1].trim();
+                    } else {
+                        translatedResponse = combinedResponse.trim();
+                        englishResponse = 'Translation to English was not available for this response.';
+                    }
+                    
+                    renderResults(optimizedPrompt, englishResponse, translatedResponse);
+                    saveToHistory(userPrompt, optimizedPrompt, englishResponse, translatedResponse);
+                } catch (error) {
+                    showError(error.message || "Failed to get a response from the AI.");
+                } finally {
+                    loadingOverlay.classList.add('hidden');
+                    optimizeBtn.disabled = false;
+                }
+            });
+            
+            clearBtn.addEventListener('click', () => { userPromptEl.value = ''; resultsContainer.innerHTML = ''; errorMessageEl.classList.add('hidden'); });
+            clearHistoryBtn.addEventListener('click', () => { if (confirm('Are you sure you want to clear all history? This cannot be undone.')) { generationHistory = []; localStorage.removeItem('promptOptimizerHistory'); renderHistory(); } });
+
+            function handleCopy(e) {
+                const targetId = e.target.dataset.copyTarget;
+                const textToCopy = (targetId === 'optimized') ? document.getElementById('optimized-prompt-output').textContent : document.getElementById('ai-response-output').innerText; 
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const button = e.target.closest('button');
+                    const originalText = button.textContent;
+                    const originalClasses = button.className;
+                    button.innerHTML = `<i class="fas fa-check"></i> Copied!`;
+                    button.className = button.className.replace('bg-gray-700', 'bg-green-600').replace('hover:bg-gray-600', 'hover:bg-green-700');
+                    setTimeout(() => { button.textContent = originalText; button.className = originalClasses; }, 2000);
+                }).catch(err => console.error('Failed to copy text: ', err));
+            }
+
+            function saveToHistory(originalPrompt, optimized, englishResponse, translatedResponse) {
+                const historyItem = { originalPrompt, optimized, englishResponse, translatedResponse, timestamp: new Date().toISOString() };
+                generationHistory.unshift(historyItem);
+                if (generationHistory.length > 50) { generationHistory.pop(); }
+                localStorage.setItem('promptOptimizerHistory', JSON.stringify(generationHistory));
+                renderHistory();
+            }
+
+            function loadHistory() {
+                const savedHistory = localStorage.getItem('promptOptimizerHistory');
+                if (savedHistory) { generationHistory = JSON.parse(savedHistory); }
+            }
+            
+            function loadFromHistory(index) {
+                const item = generationHistory[index];
+                userPromptEl.value = item.originalPrompt;
+                renderResults(item.optimized, item.englishResponse, item.translatedResponse);
+                errorMessageEl.classList.add('hidden');
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
+
